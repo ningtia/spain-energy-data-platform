@@ -176,6 +176,6 @@ tests/                   unit tests with mocked HTTP
 
 - [x] Ingestion: REE + AEMET, retries, idempotent landing
 - [x] Bronze: Auto Loader into Delta
-- [ ] Silver: typed tables, Europe/Madrid timezone & DST handling, dedupe, weighted temperature
-- [ ] Gold: dbt star schema + data tests
+- [x] Silver: typed tables, Europe/Madrid timezone & DST handling, dedupe, weighted temperature
+- [x] Gold: dbt star schema + data tests
 - [ ] Daily Databricks Workflow
