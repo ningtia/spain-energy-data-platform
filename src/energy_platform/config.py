@@ -48,15 +48,7 @@ AEMET_SLEEP_SECONDS = 3.0  # AEMET rate-limits aggressively (HTTP 429); be polit
 AEMET_RETRIES = 8  # with backoff 5s -> waits 5, 10, 20, 40, 80, 120... seconds
 AEMET_BACKOFF = 5.0
 
-# Main stations of the five largest metro areas. `weight` = approximate metro population
-# (millions), used later in Silver to build a population-weighted national temperature.
-AEMET_STATIONS: dict[str, dict] = {
-    "3195": {"name": "Madrid Retiro", "weight": 6.8},
-    "0076": {"name": "Barcelona Aeropuerto", "weight": 5.7},
-    "8416": {"name": "Valencia", "weight": 1.6},
-    "5783": {"name": "Sevilla Aeropuerto", "weight": 1.5},
-    "1082": {"name": "Bilbao Aeropuerto", "weight": 1.0},
-}
+from energy_platform.stations import AEMET_STATIONS  # noqa: E402,F401  (re-exported)
 
 
 def landing_dir() -> Path:
