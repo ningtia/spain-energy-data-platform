@@ -43,6 +43,12 @@ def hourly_series(day: date, hours: int, offset: str, price: float, step_min: in
     ]
 
 
+def as_utc(ts: datetime) -> datetime:
+    """collect() returns naive datetimes in the *machine's* local time zone, not Spark's session
+    time zone. Convert back to naive UTC so the tests pass on any computer (e.g. Madrid time)."""
+    return ts.astimezone(timezone.utc).replace(tzinfo=None)
+
+
 T0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
 T1 = datetime(2026, 2, 1, tzinfo=timezone.utc)
 
@@ -54,7 +60,7 @@ def test_parse_ree_converts_offsets_to_utc_and_keeps_latest(spark):
     rows = silver.parse_ree(bronze).collect()
     assert len(rows) == 1
     assert rows[0].value == 2.0  # latest ingested wins
-    assert rows[0].ts_utc == datetime(2024, 12, 31, 23, 0)  # local midnight = 23:00 UTC
+    assert as_utc(rows[0].ts_utc) == datetime(2024, 12, 31, 23, 0)  # local midnight = 23:00 UTC
 
     d = silver.demand_daily(silver.parse_ree(bronze)).collect()
     assert d[0].date_local == date(2025, 1, 1)  # back to the correct local date
@@ -73,7 +79,7 @@ def test_quarter_hours_are_averaged_to_hours(spark):
     rows = silver.prices_hourly(silver.parse_ree(bronze)).collect()
     assert len(rows) == 1
     assert rows[0].price_eur_mwh == 25.0 and rows[0].n_intervals == 4
-    assert rows[0].ts_local == datetime(2025, 6, 1, 0, 0)
+    assert as_utc(rows[0].ts_local) == datetime(2025, 6, 1, 0, 0)
 
 
 def test_dst_days_have_23_and_25_hours(spark):
