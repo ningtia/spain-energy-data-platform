@@ -1,21 +1,3 @@
-# Databricks notebook source
-# MAGIC %md
-# MAGIC # 02 · Silver: Bronze → clean, typed, deduplicated tables
-# MAGIC
-# MAGIC The transformation logic lives in `src/energy_platform/silver.py` (unit-tested locally).
-# MAGIC This notebook only: reads Bronze → calls those functions → runs data quality checks →
-# MAGIC writes Silver. If any check fails, nothing is written.
-# MAGIC
-# MAGIC | Table | Grain |
-# MAGIC |---|---|
-# MAGIC | `silver.prices_hourly` | price_type × hour (UTC + local Madrid time) |
-# MAGIC | `silver.demand_daily` | day |
-# MAGIC | `silver.generation_daily` | day × technology |
-# MAGIC | `silver.weather_station_daily` | station × day |
-# MAGIC | `silver.weather_national_daily` | day (population-weighted temperature, HDD/CDD) |
-
-# COMMAND ----------
-
 import os
 import sys
 
@@ -37,8 +19,8 @@ spark.conf.set("spark.sql.session.timeZone", "UTC")
 
 # COMMAND ----------
 
-ree = silver.parse_ree(spark.table(f"{CATALOG}.bronze.ree_raw")).cache()
-stations = silver.parse_aemet(spark.table(f"{CATALOG}.bronze.aemet_raw")).cache()
+ree = silver.parse_ree(spark.table(f"{CATALOG}.bronze.ree_raw"))
+stations = silver.parse_aemet(spark.table(f"{CATALOG}.bronze.aemet_raw"))
 
 tables = {
     "prices_hourly": silver.prices_hourly(ree),
