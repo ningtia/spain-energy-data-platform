@@ -79,7 +79,7 @@ Profiled the raw landing data before building Silver. Each finding drives a Silv
 | Finding | Silver rule |
 |---|---|
 | Spot price: 3,240 / 3,240 days present. DST days correctly have 23 / 25 hours. | Keep; aggregate 15-min → hourly; never assume 24 h/day |
-| Spot price is hourly until 2024, 15-minute from 2025-01-01. | Aggregate to hourly mean |
+| Spot price has 4 values per hour from 2025-01-01, but Jan–Sep 2025 they are identical (hourly price repeated); real 15-minute prices start in **October 2025**, when the day-ahead market moved to 15-minute products. | Aggregate to hourly mean; keep `n_intervals` |
 | PVPC only from 2021-06-01 (start of the 2.0TD tariff). | Risk models use spot price only |
 | Spot max 700 €/MWh (2022-03-08 19:00, energy crisis); 5,243 negative and 3,107 zero intervals. | Keep: real market outcomes, not errors |
 | Demand minimum and nuclear ≈ 0 on 2025-04-28/29 — the **Iberian blackout**. | Keep; flag as an event day |
@@ -109,6 +109,27 @@ energy-ingest upload                                                            
 ```
 
 Then run `databricks/notebooks/00_setup.sql` once and `01_bronze_ingest.py` in Databricks.
+
+## Silver layer
+
+Transformations are plain PySpark functions in `src/energy_platform/silver.py`, unit-tested
+locally with a small Spark session (DST days, quarter-hour aggregation, deduplication, AEMET
+parsing, weighted temperature). `databricks/notebooks/02_silver.py` only orchestrates:
+read Bronze → transform → **quality checks (fail before writing)** → write.
+
+| Table | Grain | Key rules |
+|---|---|---|
+| `silver.prices_hourly` | price type × hour | UTC timestamps; local time derived; 15-min → hourly mean; every day must have 23/24/25 h |
+| `silver.demand_daily` | day | latest ingested version wins |
+| `silver.generation_daily` | day × technology | totals and empty series dropped; negatives kept + clipped column |
+| `silver.weather_station_daily` | station × day | decimal comma → double; `Ip` (trace rain) → 0; missing `tmed` → (tmin+tmax)/2 |
+| `silver.weather_national_daily` | day | population-weighted temperature, re-weighted over available stations; HDD/CDD (Eurostat) |
+
+Sanity check on the result: the coldest day in the series is 2021-01-12 (Storm Filomena) and the
+hottest are the August 2023 and August 2025 heatwaves — real events, so the pipeline is right.
+
+**Why full refresh?** Silver is rebuilt from Bronze on every run (~8 years, small data). It is
+simple and always consistent; an incremental `MERGE` would only pay off at much larger volumes.
 
 ## Unity Catalog layout
 
