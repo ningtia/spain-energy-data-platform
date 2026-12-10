@@ -1,0 +1,18 @@
+version: 2
+
+models:
+  - name: mart_demand_forecast_features
+    description: Daily features for the demand forecasting project (target = demand_mwh).
+    columns:
+      - name: date_day
+        tests: [unique, not_null]
+      - name: demand_mwh
+        tests: [not_null]
+
+  - name: mart_spot_daily_returns
+    description: Daily spot price changes for the market risk project.
+    columns:
+      - name: date_day
+        tests: [unique, not_null]
+      - name: spot_change_eur_mwh
+        tests: [not_null]

@@ -1,0 +1,12 @@
+version: 2
+
+sources:
+  - name: silver
+    description: Clean, typed, deduplicated tables written by databricks/notebooks/02_silver.py
+    database: "{{ target.database }}"   # the Unity Catalog catalog from profiles.yml (energy or workspace)
+    schema: silver
+    tables:
+      - name: prices_hourly
+      - name: demand_daily
+      - name: generation_daily
+      - name: weather_national_daily

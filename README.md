@@ -86,7 +86,7 @@ Profiled the raw landing data before building Silver. Each finding drives a Silv
 | Coal generation has negative values (auxiliary consumption of idle plants). | Clip at 0 for share calculations |
 | `Fuel + Gas` appears on 39 days, always 0. | Drop |
 | AEMET: 5 stations × 3,237 days. Last 3 days missing (AEMET publishes with a ~3-day lag). | Expected; `daily` re-pulls a 7-day window |
-| AEMET: mean temperature (`tmed`) blank on some days (Madrid Retiro 109, Barcelona 38, Sevilla 29). | Fill with (tmin + tmax) / 2; else re-weight over available stations |
+| AEMET: mean temperature (`tmed`) blank on some days (Madrid Retiro 109, Barcelona 38, Sevilla 29). Verified in Silver: on every one of those days `tmin`/`tmax` are missing too (the station reported no temperature at all), so the (tmin + tmax) / 2 fallback never fires. | Re-weight the national temperature over the stations with data that day; keep the (tmin + tmax) / 2 fallback for future partial records |
 | AEMET numbers use a decimal comma (`"8,4"`). | Replace `,` → `.` and cast to double |
 | Duplicate days: (a) smoke-test files overlap backfill chunks with different boundaries; (b) REE sometimes returns days just outside the requested range. Values are identical. | Deduplicate on (indicator, timestamp), keep latest `ingested_at` |
 
@@ -122,7 +122,7 @@ read Bronze → transform → **quality checks (fail before writing)** → write
 | `silver.prices_hourly` | price type × hour | UTC timestamps; local time derived; 15-min → hourly mean; every day must have 23/24/25 h |
 | `silver.demand_daily` | day | latest ingested version wins |
 | `silver.generation_daily` | day × technology | totals and empty series dropped; negatives kept + clipped column |
-| `silver.weather_station_daily` | station × day | decimal comma → double; `Ip` (trace rain) → 0; missing `tmed` → (tmin+tmax)/2 |
+| `silver.weather_station_daily` | station × day | decimal comma → double; `Ip` (trace rain) → 0; missing `tmed` → (tmin+tmax)/2 when available (0 cases so far) |
 | `silver.weather_national_daily` | day | population-weighted temperature, re-weighted over available stations; HDD/CDD (Eurostat) |
 
 Sanity check on the result: the coldest day in the series is 2021-01-12 (Storm Filomena) and the

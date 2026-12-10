@@ -1,0 +1,40 @@
+# Gold layer: analytics-ready star schema built from the Silver tables.
+name: 'spain_energy_data'
+version: '1.0.0'
+profile: 'spain_energy_data'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# Everything lands in <catalog>.gold (the profile's schema), so no custom schemas.
+models:
+  spain_energy_data:
+    example:
+      +enabled: false        # dbt init sample models; the folder can be deleted
+    staging:
+      +materialized: ephemeral   # thin renames over Silver, inlined into the models that use them
+    core:
+      +materialized: table
+    marts:
+      +materialized: table
+
+seeds:
+  spain_energy_data:
+    spain_national_holidays:
+      +column_types:
+        holiday_date: date
+        holiday_name: string
+    market_events:
+      +column_types:
+        event_id: string
+        start_date: date
+        end_date: date
+        description: string
